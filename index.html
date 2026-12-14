@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>台北居住適宜性</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool, calm and exact; the map is the product
+   IDEA a city planning heat map you tune by hand, like the paper's Fig. 3 made live
+   PICTURE the Taipei grid map, sticky on phones, recoloured on every slider move, top-5 pins on it
+   COLOUR white ground, near-black ink, yellow→wine map ramp; the five dimension colours from the existing app
+   TYPE Inter Tight for numbers + Noto Sans TC for text
+   LAYOUT phone: sticky map + top-5 strip, then reasons, presets, sliders. ≥760px: map column left (sticky), controls right */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121314);--ink:light-dark(#15171a,#eceef0);--mute:light-dark(#5d636b,#a3a9b1);--line:light-dark(#e3e5e8,#2c2f33);--soft:light-dark(#f4f5f6,#1c1e20);--track:light-dark(#e4e6e9,#33363a);--acc:#b3122d;--c1:#e0701f;--c2:#13917e;--c3:#c33f68;--c4:#5c9a3c;--c5:#d33a2c;--num:"Inter Tight","Noto Sans TC",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit}
+.pad{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.bar{padding-block:18px 10px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(26px,6vw,34px);line-height:1.1;letter-spacing:-.01em;margin:0;font-weight:700}
+.bar p{margin:2px 0 0;color:var(--mute);font-size:14px}
+.stage{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-bottom:10px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:6}
+.map{position:relative;height:var(--mh,42svh);min-height:230px;max-height:440px;transition:height .25s}
+.stage.small .map{--mh:24svh;min-height:170px}
+.map canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation;cursor:pointer}
+.legend{position:absolute;left:0;bottom:6px;font-size:13px;color:var(--mute);background:color-mix(in srgb,var(--bg) 85%,transparent);padding:4px 6px 4px 0;border-radius:6px}
+.legend i{display:block;width:120px;height:8px;border-radius:4px;background:linear-gradient(90deg,#fff6cc,#ffd36b,#f9993a,#e2492b,#a3122a,#5c0a22);margin:3px 0;outline:1px solid var(--line)}
+.legend span{display:flex;justify-content:space-between;font-family:var(--num);font-variant-numeric:tabular-nums}
+.mapbtn{position:absolute;right:0;top:4px;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 12px;font-size:13px;min-height:34px;cursor:pointer}
+.toast{position:absolute;right:0;bottom:6px;max-width:58%;background:var(--ink);color:var(--bg);font-size:13px;padding:6px 10px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.tlab{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:6px 0 6px;font-size:14px;font-weight:700}
+.tlab small{font-weight:400;color:var(--mute);font-size:13px}
+.top5{list-style:none;margin:0;padding:0 0 2px;display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.top5 li{flex:0 0 auto;scroll-snap-align:start}
+.vbtn{display:grid;grid-template-columns:auto auto;gap:0 8px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:7px 10px;min-height:52px;cursor:pointer}
+.vbtn[aria-pressed=true]{border-color:var(--ink);background:var(--bg);box-shadow:inset 0 0 0 1px var(--ink)}
+.rk{grid-row:span 2;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font:700 14px var(--num)}
+.vn{font-size:14px;font-weight:500;white-space:nowrap}
+.vs{font:600 13px var(--num);color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.up{color:#178a52}.dn{color:var(--acc)}
+.app{display:block}
+.ctrl{padding-block:14px 40px}
+.why{border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:18px}
+.why h2{margin:0;font-size:18px;line-height:1.3}
+.why .sub{color:var(--mute);font-size:14px}
+.score{font:700 44px/1 var(--num);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.whyhead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.stack{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--track);margin:12px 0 8px}
+.stack b{display:block;height:100%}
+.keys{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute)}
+.keys span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--k);margin-right:5px}
+.keys em{font-style:normal;font-family:var(--num);color:var(--ink);font-weight:600}
+.why p{margin:10px 0 0;font-size:15px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
+.chip{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:7px 13px;font-size:14px;min-height:38px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip.ghost{color:var(--mute)}
+.hint{font-size:13px;color:var(--mute);margin:4px 0 14px}
+.dim{border:1px solid var(--line);border-left:4px solid var(--c);border-radius:12px;margin-top:10px;overflow:hidden}
+.dh{width:100%;display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:2px 10px;padding:12px 14px 8px;background:none;border:0;text-align:left;cursor:pointer;min-height:56px}
+.dh h3{margin:0;font-size:17px;color:var(--c)}
+.dh .pc{font:600 15px var(--num);font-variant-numeric:tabular-nums}
+.dh .sm{grid-column:1/-1;font-size:13px;color:var(--mute);line-height:1.4}
+.chev{transition:transform .2s;color:var(--mute)}
+.dh[aria-expanded=true] .chev{transform:rotate(180deg)}
+.dh:focus-visible{outline:2px solid var(--c);outline-offset:-2px}
+.dbody{padding:0 14px 6px}
+.dbody .row:last-child{border-bottom:0}
+.share{height:4px;background:var(--track);border-radius:2px;margin:0 14px 10px}
+.share i{display:block;height:100%;background:var(--c);border-radius:2px;transition:width .2s}
+.row{padding:8px 0 2px;border-bottom:1px solid var(--line)}
+.rt{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.rt label{font-weight:500;font-size:15px}
+.val{font:600 16px var(--num);min-width:3.6em;text-align:right;font-variant-numeric:tabular-nums}
+.val.zero{color:var(--mute);font-family:"Noto Sans TC";font-size:13px;font-weight:400}
+.ex{margin:0;font-size:13px;color:var(--mute);line-height:1.45}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:36px;background:transparent;margin:0;cursor:pointer}
+input[type=range]:disabled{opacity:.35;cursor:default}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--c) var(--p),var(--track) var(--p))}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--c) var(--p),var(--track) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:var(--bg);border:2px solid var(--c);box-shadow:0 1px 3px rgba(0,0,0,.2)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--bg);border:2px solid var(--c)}
+input[type=range]:focus-visible{outline:2px solid var(--c);outline-offset:2px;border-radius:4px}
+.sw{position:relative;width:46px;height:28px;border-radius:14px;border:0;background:var(--track);cursor:pointer;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--bg);box-shadow:0 1px 2px rgba(0,0,0,.25);transition:left .15s}
+.sw[aria-checked=true]{background:var(--c)}
+.sw[aria-checked=true]::after{left:21px}
+.foot{font-size:13px;color:var(--mute);margin-top:26px;border-top:1px solid var(--line);padding-top:12px}
+.foot code{font-size:12.5px;overflow-wrap:anywhere}
+details summary{cursor:pointer;color:var(--ink)}
+@media(min-width:760px){.app{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:0 32px}.stage{height:100svh;display:flex;flex-direction:column;border-bottom:0;padding-bottom:16px}.map{flex:1;height:auto;max-height:none}.stage.small .map{flex:1}.mapbtn{display:none}.top5{flex-direction:column;overflow:visible}.vbtn{width:100%;grid-template-columns:auto 1fr auto}.rk{grid-row:auto}.ctrl{padding-top:18px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="bar pad">
+  <div><h1>居住適宜性地圖</h1><p id="meta">拖動下方權重，地圖與推薦里即時更新</p></div>
+</header>
+
+<div class="app pad">
+  <section class="stage" id="stage">
+    <div class="map" id="map">
+      <canvas id="cv" aria-label="台北市居住適宜性格網地圖，點選格子查看該里"></canvas>
+      <div class="legend"><span><b>相對適宜度</b></span><i></i><span><em id="lo">0</em><em id="hi">100</em></span></div>
+      <button class="mapbtn" id="shrink" type="button">縮小地圖</button>
+      <div class="toast" id="toast"></div>
+    </div>
+    <div class="tlab">最適合你的 5 個里 <small id="spread"></small></div>
+    <ol class="top5" id="top5"></ol>
+  </section>
+
+  <section class="ctrl">
+    <div class="why" id="why" aria-live="polite"></div>
+    <div class="tools" id="presets"></div>
+    <div class="tools"><button class="chip ghost" id="undo" type="button">復原</button><button class="chip ghost" id="even" type="button">全部設為 5</button></div>
+    <p class="hint">點開各面向調整細項。1 = 有點在意，10 = 非常在意，0 = 不納入；學校需開啟後才計入。</p>
+    <div id="dims"></div>
+    <div class="foot">
+      <p>示範資料：格網分數與里名為模擬值，用來展示介面；接上 Grasshopper 匯出的實際格網分數後即為正式結果。分數為 20 項指標各自正規化為 0–100 後的加權平均。</p>
+      <details><summary>資料接入格式</summary><p>以 JSON 提供每個格子：<code>{"cells":[{"col":12,"row":40,"village":"景仁里","district":"文山區","s":[20 個 0–100 分數，順序同畫面]}]}</code>，取代程式中的 buildSample()。</p></details>
+    </div>
+  </section>
+</div>
+
+<div class="toast" hidden></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const COLS=72,ROWS=88;
+const POLY=[[.30,0],[.45,.03],[.55,.10],[.63,.08],[.71,.18],[.69,.28],[.80,.32],[.95,.39],[1,.50],[.93,.58],[.88,.68],[.79,.72],[.81,.84],[.71,.95],[.58,1],[.50,.91],[.42,.83],[.33,.81],[.30,.71],[.24,.63],[.12,.59],[.05,.50],[.10,.42],[.06,.32],[.12,.22],[.08,.12],[.18,.05]];
+const DIST=[['北投',.28,.14],['士林',.52,.24],['內湖',.80,.40],['大同',.29,.49],['中山',.46,.46],['松山',.63,.51],['南港',.92,.52],['萬華',.23,.65],['中正',.36,.61],['大安',.50,.65],['信義',.70,.64],['文山',.63,.86]];
+const CORES=[[.46,.58,1,.08],[.45,.28,.55,.018],[.30,.16,.45,.014],[.80,.42,.6,.02],[.60,.84,.5,.02],[.70,.63,.8,.02]];
+const LINES=[[[.25,.06],[.33,.30],[.40,.45],[.45,.62],[.55,.80]],[[.13,.64],[.36,.60],[.60,.60],[.95,.52]],[[.56,.97],[.55,.66],[.62,.48],[.85,.39],[.95,.48]],[[.25,.42],[.40,.52],[.42,.70],[.40,.80]],[[.60,.50],[.45,.55],[.38,.68],[.28,.80]]];
+const DIMS=[['生活','--c1'],['交通','--c2'],['文化','--c3'],['休閒','--c4'],['安全','--c5']];
+// name, dim, explanation, school?, gen [urban, mrt, periphery, noise]
+const IND=[
+['便利商店',0,'到最近便利商店的直線距離，越近分數越高',0,[1,.2,-.3,.35]],
+['市場',0,'到最近傳統市場或超市的距離',0,[.8,0,-.2,.5]],
+['國小',0,'開啟後，以到最近國小的直線距離計分',1,[.5,0,-.1,.7]],
+['國中',0,'開啟後，以到最近國中的直線距離計分',1,[.4,0,-.1,.8]],
+['高中',0,'開啟後，以到最近高中職的直線距離計分',1,[.5,.2,-.2,.8]],
+['幼兒園',0,'0–6 歲人口分配到鄰近幼兒園；每園負擔越重，分數越低',0,[.3,0,0,.9]],
+['醫院',0,'到最近醫院的距離',0,[.6,.2,-.3,.7]],
+['長照機構',0,'到最近長期照顧服務機構的距離',0,[.3,0,.1,.9]],
+['YouBike',1,'結合站點可借車輛數與使用量',0,[.8,.4,-.4,.3]],
+['公車',1,'到最近公車站的距離',0,[.9,.2,-.4,.3]],
+['捷運',1,'到最近捷運站的距離',0,[.2,1,-.2,.15]],
+['博物館與藝廊',2,'到最近博物館或藝廊的距離',0,[.4,.2,0,.9]],
+['書店',2,'到最近書店的距離',0,[.8,.3,-.3,.5]],
+['圖書館',2,'到最近市立圖書館或分館的距離',0,[.4,0,0,.8]],
+['咖啡店',3,'到最近咖啡店的距離',0,[1,.3,-.3,.4]],
+['運動中心',3,'到最近運動中心或健身設施的距離',0,[.5,.1,0,.8]],
+['公園',3,'到最近公園綠地的距離',0,[-.1,0,.6,.6]],
+['派出所',4,'到最近派出所的距離',0,[.5,0,-.1,.7]],
+['消防隊',4,'到最近消防分隊的距離',0,[.4,0,0,.8]],
+['交通安全',4,'依交通事故紀錄，事故越少分數越高',0,[-.7,-.2,.4,.4]]];
+const PRESETS=[
+['單身上班族',[10,8,0,0,0,1,5,1,10,10,10,3,7,5,10,10,5,5,5,10]],
+['大學生獨居',[10,6,0,0,0,1,4,1,10,8,10,3,8,10,10,10,10,5,5,10]],
+['國中生家庭',[8,9,0,8,0,1,8,1,8,10,10,6,10,10,10,7,10,8,8,10]],
+['三代同堂',[7,10,0,0,0,10,7,10,2,10,10,3,10,10,8,8,10,5,6,10]],
+['銀髮夫妻',[6,10,0,0,0,1,10,10,1,10,10,7,10,10,1,3,10,7,6,10]]];
+const ni=IND.length;
+let seed=20261214;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const inside=(x,y)=>{let o=false;for(let i=0,j=POLY.length-1;i<POLY.length;j=i++){const[a,b]=POLY[i],[c,d]=POLY[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)o=!o}return o};
+const segD=(px,py,[ax,ay],[bx,by])=>{const dx=bx-ax,dy=by-ay,t=Math.max(0,Math.min(1,((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy)));return(px-ax-t*dx)**2+(py-ay-t*dy)**2};
+// ---- sample data (replace with Grasshopper export) ----
+const cells=[],idx=new Int32Array(COLS*ROWS).fill(-1);
+for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const x=(c+.5)/COLS,y=(r+.5)/ROWS;if(inside(x,y)){idx[r*COLS+c]=cells.length;cells.push({c,r,x,y})}}
+const N=cells.length;
+const V=IND.map(()=>new Float32Array(N));
+for(const e of cells){
+  let u=0;for(const[cx,cy,a,s]of CORES)u=Math.max(u,a*Math.exp(-((e.x-cx)**2+(e.y-cy)**2)/(2*s)));
+  let m=1;for(const L of LINES)for(let k=1;k<L.length;k++)m=Math.min(m,segD(e.x,e.y,L[k-1],L[k]));
+  e.u=u;e.m=Math.exp(-m/.0012);
+  let bd=9;DIST.forEach(([,dx,dy],k)=>{const d=(e.x-dx)**2+(e.y-dy)**2;if(d<bd){bd=d;e.d=k}});
+}
+IND.forEach((ind,i)=>{const[a,b,p,k]=ind[4];const bumps=Array.from({length:14},()=>[rnd(),rnd(),.03+rnd()*.07,rnd()*2-1]);let lo=1e9,hi=-1e9;
+  cells.forEach((e,j)=>{let nz=0;for(const[bx,by,s,am]of bumps)nz+=am*Math.exp(-((e.x-bx)**2+(e.y-by)**2)/(2*s*s));const v=a*e.u+b*e.m+p*(1-e.u)+k*nz;V[i][j]=v;lo=Math.min(lo,v);hi=Math.max(hi,v)});
+  for(let j=0;j<N;j++)V[i][j]=(V[i][j]-lo)/(hi-lo)*100});
+const vill=[],cv=new Int32Array(N);
+DIST.forEach(([dn],d)=>{const mine=[];cells.forEach((e,j)=>{if(e.d===d)mine.push(j)});const n=Math.max(3,Math.round(mine.length/56));
+  let seeds=Array.from({length:n},()=>{const e=cells[mine[Math.floor(rnd()*mine.length)]];return[e.c,e.r]});
+  for(let it=0;it<3;it++){const acc=seeds.map(()=>[0,0,0]);for(const j of mine){const e=cells[j];let b=0,bd=1e9;seeds.forEach(([sc,sr],k)=>{const q=(e.c-sc)**2+(e.r-sr)**2;if(q<bd){bd=q;b=k}});cv[j]=b;acc[b][0]+=e.c;acc[b][1]+=e.r;acc[b][2]++}seeds=seeds.map((s,k)=>acc[k][2]?[acc[k][0]/acc[k][2],acc[k][1]/acc[k][2]]:s)}
+  const base=vill.length;seeds.forEach((s,k)=>vill.push({name:`示範里 ${String(k+1).padStart(2,'0')}`,dist:dn+'區',cells:[],c:0,r:0}));
+  for(const j of mine){cv[j]+=base;vill[cv[j]].cells.push(j)}});
+vill.forEach(v=>{v.c=v.cells.reduce((s,j)=>s+cells[j].c,0)/v.cells.length+.5;v.r=v.cells.reduce((s,j)=>s+cells[j].r,0)/v.cells.length+.5;v.mean=IND.map((_,i)=>v.cells.reduce((s,j)=>s+V[i][j],0)/v.cells.length)});
+const nb=(e,dc,dr)=>{const c=e.c+dc,r=e.r+dr;return c<0||r<0||c>=COLS||r>=ROWS?-1:idx[r*COLS+c]};
+const dSeg=[],oSeg=[];
+cells.forEach(e=>{for(const[dc,dr]of[[1,0],[0,1],[-1,0],[0,-1]]){const k=nb(e,dc,dr);const s=dc===1?[e.c+1,e.r,e.c+1,e.r+1]:dc===-1?[e.c,e.r,e.c,e.r+1]:dr===1?[e.c,e.r+1,e.c+1,e.r+1]:[e.c,e.r,e.c+1,e.r];if(k<0)oSeg.push(s);else if((dc===1||dr===1)&&cells[k].d!==e.d)dSeg.push(s)}});
+const vSeg=v=>{const out=[],set=new Set(v.cells);for(const j of v.cells){const e=cells[j];for(const[dc,dr]of[[1,0],[0,1],[-1,0],[0,-1]]){const k=nb(e,dc,dr);if(k<0||!set.has(k))out.push(dc===1?[e.c+1,e.r,e.c+1,e.r+1]:dc===-1?[e.c,e.r,e.c,e.r+1]:dr===1?[e.c,e.r+1,e.c+1,e.r+1]:[e.c,e.r,e.c+1,e.r])}}return out};
+$('#meta').textContent=`${N.toLocaleString()} 個格網 · ${vill.length} 個里 · 拖動權重，地圖即時更新`;
+// ---- state ----
+let W=PRESETS[0][1].slice(),preset=0,mem=[8,8,8],hist=[],base=null,sel=null,follow=true;
+try{const s=JSON.parse(localStorage.getItem('tps-w')||'null');if(s&&s.w&&s.w.length===ni){W=s.w;preset=s.p}}catch(e){}
+const cellS=new Float32Array(N);let vs=[],order=[],rankOf=new Map();
+function compute(){const sw=W.reduce((a,b)=>a+b,0)||1;cellS.fill(0);for(let i=0;i<ni;i++)if(W[i]){const w=W[i]/sw,a=V[i];for(let j=0;j<N;j++)cellS[j]+=w*a[j]}
+  vs=vill.map(v=>v.mean.reduce((s,m,i)=>s+W[i]*m,0)/sw);order=vill.map((_,k)=>k).sort((a,b)=>vs[b]-vs[a]);rankOf=new Map(order.map((k,i)=>[k,i+1]));if(follow||sel===null)sel=order[0]}
+// ---- map ----
+const cvs=$('#cv'),ctx=cvs.getContext('2d'),box=$('#map');
+const RAMP=['#fff6cc','#ffd36b','#f9993a','#e2492b','#a3122a','#5c0a22'].map(h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)));
+const col=t=>{t=Math.max(0,Math.min(1,t))*(RAMP.length-1);const i=Math.min(RAMP.length-2,Math.floor(t)),f=t-i,a=RAMP[i],b=RAMP[i+1];return`rgb(${a.map((v,k)=>Math.round(v+(b[k]-v)*f))})`};
+let G={cs:1,ox:0,oy:0},raf=0;
+const draw=()=>{raf=0;const Wd=box.clientWidth,H=box.clientHeight,dpr=devicePixelRatio||1;cvs.width=Wd*dpr;cvs.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,Wd,H);
+  const cs=Math.min(Wd/COLS,(H-6)/ROWS),ox=(Wd-cs*COLS)/2+(Wd>500?0:cs*2),oy=(H-cs*ROWS)/2;G={cs,ox,oy};
+  let lo=1e9,hi=-1e9;for(const s of cellS){lo=Math.min(lo,s);hi=Math.max(hi,s)}const rg=hi-lo||1;$('#lo').textContent=lo.toFixed(0);$('#hi').textContent=hi.toFixed(0);
+  cells.forEach((e,j)=>{ctx.fillStyle=col((cellS[j]-lo)/rg);ctx.fillRect(ox+e.c*cs,oy+e.r*cs,cs+.6,cs+.6)});
+  const cs2=getComputedStyle(document.body),ink=cs2.color,bg=cs2.backgroundColor;
+  const seg=(L,st,w,a)=>{ctx.globalAlpha=a;ctx.strokeStyle=st;ctx.lineWidth=w;ctx.beginPath();for(const[a1,b1,a2,b2]of L){ctx.moveTo(ox+a1*cs,oy+b1*cs);ctx.lineTo(ox+a2*cs,oy+b2*cs)}ctx.stroke();ctx.globalAlpha=1};
+  seg(dSeg,bg,1.2,.8);seg(oSeg,ink,1,.55);
+  if(sel!==null){const v=vill[sel];v.seg=v.seg||vSeg(v);seg(v.seg,bg,5,.9);seg(v.seg,ink,2.2,1)}
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  if(cs>4){ctx.font='500 13px "Noto Sans TC",sans-serif';ctx.lineWidth=3;DIST.forEach(([n,x,y])=>{const px=ox+x*COLS*cs,py=oy+y*ROWS*cs;ctx.strokeStyle=bg;ctx.globalAlpha=.85;ctx.strokeText(n,px,py);ctx.globalAlpha=.75;ctx.fillStyle=ink;ctx.fillText(n,px,py);ctx.globalAlpha=1})}
+  order.slice(0,5).forEach((k,i)=>{const v=vill[k],px=ox+v.c*cs,py=oy+v.r*cs,R=k===sel?13:11;ctx.beginPath();ctx.arc(px,py,R,0,7);ctx.fillStyle=ink;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=bg;ctx.stroke();ctx.fillStyle=bg;ctx.font=`700 ${R>11?14:13}px "Inter Tight",sans-serif`;ctx.fillText(i+1,px,py+.5)})};
+const req=()=>{if(!raf)raf=requestAnimationFrame(draw)};
+const ro=new ResizeObserver(req);ro.observe(box);
+let tt=0;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)};
+cvs.addEventListener('click',ev=>{const b=cvs.getBoundingClientRect(),c=Math.floor((ev.clientX-b.left-G.ox)/G.cs),r=Math.floor((ev.clientY-b.top-G.oy)/G.cs);if(c<0||r<0||c>=COLS||r>=ROWS)return;const j=idx[r*COLS+c];if(j<0)return;sel=cv[j];follow=false;const v=vill[sel];toast(`${v.dist} ${v.name} · ${vs[sel].toFixed(1)} 分 · 第 ${rankOf.get(sel)} 名`);render()});
+$('#shrink').onclick=e=>{const s=$('#stage').classList.toggle('small');e.target.textContent=s?'放大地圖':'縮小地圖';setTimeout(req,260)};
+// ---- lists ----
+function renderTop(){const top=order.slice(0,5);
+  $('#top5').innerHTML=top.map((k,i)=>{const v=vill[k];let d='';if(base&&base.has(k)){const x=base.get(k)-(i+1);if(x>0)d=` <span class="up">↑${x}</span>`;else if(x<0)d=` <span class="dn">↓${-x}</span>`}else if(base)d=' <span class="up">新</span>';
+    return`<li><button class="vbtn" type="button" data-k="${k}" aria-pressed="${k===sel}"><span class="rk">${i+1}</span><span class="vn">${v.dist} ${v.name}</span><span class="vs">${vs[k].toFixed(1)} 分${d}</span></button></li>`}).join('');
+  const sp=vs[top[0]]-vs[top[4]];$('#spread').textContent=`第 1 與第 5 名相差 ${sp.toFixed(1)} 分${sp<3?'，可視為相近的候選':''}`}
+$('#top5').addEventListener('click',e=>{const b=e.target.closest('.vbtn');if(!b)return;sel=+b.dataset.k;follow=sel===order[0];render()});
+function renderWhy(){const v=vill[sel],sw=W.reduce((a,b)=>a+b,0)||1,s=vs[sel];
+  const part=DIMS.map((_,d)=>IND.reduce((a,ind,i)=>a+(ind[1]===d?W[i]*v.mean[i]:0),0)/sw);
+  const used=IND.map((ind,i)=>({n:ind[0],i,c:W[i]*v.mean[i],m:v.mean[i]})).filter(o=>W[o.i]>0);
+  const best=used.slice().sort((a,b)=>b.c-a.c).slice(0,2).map(o=>o.n),weak=used.filter(o=>W[o.i]>=5).sort((a,b)=>a.m-b.m)[0];
+  $('#why').innerHTML=`<div class="whyhead"><div><div class="sub">${rankOf.get(sel)<=5?'推薦第 '+rankOf.get(sel)+' 名':'全市第 '+rankOf.get(sel)+' / '+vill.length+' 名'}</div><h2>${v.dist} ${v.name}</h2></div><div class="score">${s.toFixed(1)}</div></div>
+  <div class="stack" role="img" aria-label="各面向對總分的貢獻">${part.map((p,d)=>`<b style="width:${p}%;background:var(${DIMS[d][1]})"></b>`).join('')}</div>
+  <div class="keys">${part.map((p,d)=>`<span style="--k:var(${DIMS[d][1]})">${DIMS[d][0]} <em>${p.toFixed(1)}</em></span>`).join('')}</div>
+  <p>得分主要來自<b>${best.join('、')}</b>${weak?`；你很在意但這裡較弱的是<b>${weak.n}</b>（${weak.m.toFixed(0)} 分）`:''}。</p>`}
+// ---- controls ----
+$('#presets').innerHTML=PRESETS.map((p,i)=>`<button class="chip" type="button" data-p="${i}">${p[0]}</button>`).join('')+'<button class="chip" type="button" data-p="-1" disabled>自訂</button>';
+$('#dims').innerHTML=DIMS.map(([n,c],d)=>`<div class="dim" style="--c:var(${c})"><button class="dh" type="button" id="dh${d}" aria-expanded="false" aria-controls="db${d}"><h3>${n}</h3><span class="pc" id="sh${d}"></span><svg class="chev" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2"/></svg><span class="sm" id="sm${d}"></span></button><div class="share"><i id="sb${d}"></i></div><div class="dbody" id="db${d}" hidden>${IND.map((ind,i)=>ind[1]!==d?'':`<div class="row"><div class="rt"><label for="w${i}">${ind[0]}</label>${ind[3]?`<button class="sw" type="button" role="switch" id="s${i}" data-i="${i}" aria-label="納入${ind[0]}"></button>`:`<output class="val" id="o${i}"></output>`}</div><p class="ex">${ind[2]}</p><input type="range" id="w${i}" data-i="${i}" min="${ind[3]?1:0}" max="10" step="1"></div>`).join('')}</div></div>`).join('');
+const snapshot=()=>{hist.push({w:W.slice(),p:preset});if(hist.length>40)hist.shift();base=new Map(rankOf)};
+let dragging=false;
+$('#dims').addEventListener('input',e=>{const i=+e.target.dataset.i;if(isNaN(i))return;if(!dragging){snapshot();dragging=true}W[i]=+e.target.value;preset=-1;update()});
+$('#dims').addEventListener('change',()=>{dragging=false;save()});
+$('#dims').addEventListener('click',e=>{const h=e.target.closest('.dh');if(h){const o=h.getAttribute('aria-expanded')!=='true';h.setAttribute('aria-expanded',o);$('#db'+h.id.slice(2)).hidden=!o;return}const b=e.target.closest('.sw');if(!b)return;const i=+b.dataset.i,si=i-2;snapshot();if(W[i]){mem[si]=W[i];W[i]=0}else W[i]=mem[si]||8;preset=-1;update();save()});
+$('#presets').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(!b||b.disabled)return;snapshot();preset=+b.dataset.p;W=PRESETS[preset][1].slice();update();save()});
+$('#undo').onclick=()=>{const h=hist.pop();if(!h)return toast('沒有可復原的變更');base=new Map(rankOf);W=h.w;preset=h.p;update();save()};
+$('#even').onclick=()=>{snapshot();W=W.map((w,i)=>IND[i][3]?w:5);preset=-1;update();save()};
+const save=()=>{try{localStorage.setItem('tps-w',JSON.stringify({w:W,p:preset}))}catch(e){}};
+function renderCtrl(){const sw=W.reduce((a,b)=>a+b,0)||1;
+  IND.forEach((ind,i)=>{const r=$('#w'+i),on=!ind[3]||W[i]>0;r.disabled=!on;r.value=on?W[i]:(mem[i-2]||8);r.style.setProperty('--p',(r.value-r.min)/(10-r.min)*100+'%');
+    if(ind[3]){$('#s'+i).setAttribute('aria-checked',on)}else{const o=$('#o'+i);o.textContent=W[i]?W[i]:'不納入';o.classList.toggle('zero',!W[i])}});
+  DIMS.forEach((_,d)=>{const t=IND.reduce((a,ind,i)=>a+(ind[1]===d?W[i]:0),0),p=t/sw*100;const its=IND.map((ind,i)=>[ind[0],W[i],ind[1]]).filter(x=>x[2]===d),on=its.filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);$('#sh'+d).textContent=`占 ${p.toFixed(0)}%`;$('#sm'+d).textContent=on.length?`${on.length}/${its.length} 項納入：`+on.slice(0,3).map(x=>x[0]+' '+x[1]).join('、')+(on.length>3?' …':''):'未納入任何項目';$('#sb'+d).style.width=p+'%'});
+  document.querySelectorAll('#presets [data-p]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.p===preset))}
+function render(){renderTop();renderWhy();req()}
+function update(){compute();renderCtrl();render()}
+update();
+}
+</script>
+</body>
+</html>
